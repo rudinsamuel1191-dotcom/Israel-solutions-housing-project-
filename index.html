@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Israel Religious Community Finder 2026</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        :root { --primary: #c5a059; --bg: #121212; --panel: #1e1e1e; }
+        body { margin: 0; background: var(--bg); color: white; font-family: 'Inter', sans-serif; display: flex; }
+        
+        /* Sidebar & Filters */
+        #controls { width: 350px; height: 100vh; background: var(--panel); padding: 20px; box-sizing: border-box; overflow-y: auto; z-index: 1000; box-shadow: 4px 0 15px rgba(0,0,0,0.5); }
+        .filter-group { margin-bottom: 25px; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        h2 { color: var(--primary); margin-top: 0; }
+        label { display: block; margin: 10px 0 5px; font-size: 0.9em; color: #bbb; }
+        input[type="range"] { width: 100%; accent-color: var(--primary); }
+        
+        /* Map Area */
+        #map { flex-grow: 1; height: 100vh; }
+        
+        /* Recommendation Card */
+        .match-card { background: #2a2a2a; border-radius: 8px; padding: 15px; border-left: 4px solid var(--primary); margin-top: 20px; }
+        .btn { background: var(--primary); color: black; border: none; padding: 10px; width: 100%; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="controls">
+    <h2>Community Matcher</h2>
+    <div class="filter-group">
+        <label>Importance of Budget (1=Rich, 10=Thrifty)</label>
+        <input type="range" id="budgetRange" min="1" max="10" value="5" oninput="calculateMatch()">
+        
+        <label>Religious Intensity (1=Traditional, 10=Haredi)</label>
+        <input type="range" id="relRange" min="1" max="10" value="5" oninput="calculateMatch()">
+        
+        <label>English Presence (1=Local, 10=Anglo Hub)</label>
+        <input type="range" id="langRange" min="1" max="10" value="5" oninput="calculateMatch()">
+    </div>
+
+    <div id="bestMatch">
+        </div>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const map = L.map('map').setView([31.7719, 35.2170], 11);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+    const data = [
+        { name: "RBS Daled", lat: 31.710, lng: 34.980, budget: 9, rel: 9, lang: 8, desc: "New construction, very religious, great prices." },
+        { name: "Givat Ze'ev", lat: 31.861, lng: 35.167, budget: 5, rel: 6, lang: 7, desc: "Upscale suburban feel, close to Jerusalem." },
+        { name: "Adam (Geva Binyamin)", lat: 31.850, lng: 35.260, budget: 9, rel: 5, lang: 4, desc: "Affordable houses with incredible desert views." },
+        { name: "Gilo", lat: 31.728, lng: 35.174, budget: 7, rel: 4, lang: 5, desc: "Jerusalem proper, family-oriented, Light Rail coming soon." },
+        { name: "Ramot", lat: 31.815, lng: 35.195, budget: 4, rel: 7, lang: 8, desc: "Vibrant Anglo community, hilly terrain." }
+    ];
+
+    let markers = [];
+
+    function calculateMatch() {
+        const b = document.getElementById('budgetRange').value;
+        const r = document.getElementById('relRange').value;
+        const l = document.getElementById('langRange').value;
+
+        let best = data[0];
+        let minDiff = 100;
+
+        data.forEach(item => {
+            let diff = Math.abs(item.budget - b) + Math.abs(item.rel - r) + Math.abs(item.lang - l);
+            if (diff < minDiff) {
+                minDiff = diff;
+                best = item;
+            }
+        });
+
+        // Update UI
+        document.getElementById('bestMatch').innerHTML = `
+            <div class="match-card">
+                <h3>Top Match: ${best.name}</h3>
+                <p>${best.desc}</p>
+                <button class="btn">View 2026 Community Guide</button>
+            </div>
+        `;
+
+        // Pulse the marker on the map
+        markers.forEach(m => {
+            if (m.name === best.name) {
+                m.marker.openPopup();
+                map.flyTo([best.lat, best.lng], 13);
+            }
+        });
+    }
+
+    // Initialize Markers
+    data.forEach(loc => {
+        const m = L.marker([loc.lat, loc.lng]).addTo(map).bindPopup(`<b>${loc.name}</b>`);
+        markers.push({ name: loc.name, marker: m });
+    });
+
+    window.onload = calculateMatch;
+</script>
+</body>
+</html>
